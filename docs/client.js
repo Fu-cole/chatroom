@@ -17,7 +17,7 @@ const firebaseConfig = {
 //        .then(h => console.log(Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,"0")).join("")))
 // 3. Replace ADMIN_HASH below with the printed hex string.
 // ============================================================
-const ADMIN_HASH = "585962900d63c955bbc755813c7e1d91abac9b1e5d9cf2d1af8b353e2f745915"; // default: admin
+const ADMIN_HASH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"; // default: admin
 
 const loginBtn = document.getElementById("login-btn");
 const loginError = document.getElementById("login-error");
@@ -73,13 +73,23 @@ function pickColor(existingColors) {
     : COLORS[Math.floor(Math.random() * COLORS.length)];
 }
 
-// ===================== Login =====================
+// ===================== Login (with nickname memory) =====================
+// Pre-fill saved nickname from last visit
+var savedName = localStorage.getItem("chatroom_nickname");
+if (savedName) {
+  nameInput.value = savedName;
+  nameInput.select();
+}
+
 loginForm.addEventListener("submit", function(e) {
   e.preventDefault();
   if (!db) return;
 
   var name = nameInput.value.trim();
   if (!name) return;
+
+  // Remember nickname for next time
+  localStorage.setItem("chatroom_nickname", name);
 
   myName = name;
   loginView.classList.add("hidden");
