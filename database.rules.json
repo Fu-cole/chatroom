@@ -1,0 +1,44 @@
+﻿{
+  "rules": {
+    "messages": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"],
+      "$msgId": {
+        ".validate": "newData.hasChildren(['name','color','text','timestamp'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "color": {
+          ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "timestamp": {
+          ".validate": "newData.val() == now || newData.isNumber()"
+        }
+      }
+    },
+    "users": {
+      ".read": true,
+      "$uid": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['name','color','joinedAt'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "color": {
+          ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+        }
+      }
+    },
+    "typing": {
+      ".read": true,
+      "$uid": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['name','timestamp'])"
+      }
+    }
+  }
+}
