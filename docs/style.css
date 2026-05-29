@@ -229,6 +229,25 @@ button:active {
   flex-shrink: 0;
 }
 
+/* === Clear Button === */
+#clear-btn {
+  margin-left: auto;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+#clear-btn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
 /* === Main Chat Area === */
 #chat-main {
   flex: 1;
