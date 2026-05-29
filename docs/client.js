@@ -147,24 +147,23 @@ clearBtn.addEventListener("click", function() {
   var password = prompt("请输入管理员密码：");
   if (!password) return;
 
-  // hash entered password and compare
   crypto.subtle.digest("SHA-256", new TextEncoder().encode(password))
     .then(function(hashBuffer) {
       var hashArray = Array.from(new Uint8Array(hashBuffer));
       var hashHex = hashArray.map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
       if (hashHex !== ADMIN_HASH) {
         alert("密码错误");
-        return;
+        throw new Error("wrong_password");
       }
-      if (!confirm("确定要清空所有聊天记录吗？此操作不可撤销。")) return;
+      if (!confirm("确定要清空所有聊天记录吗？此操作不可撤销。")) throw new Error("cancelled");
       return db.ref("messages").remove();
     })
     .then(function() {
-      if (!arguments[0]) return; // skip if remove() wasn't called
       messagesEl.innerHTML = "";
       addSystemMessage("聊天记录已清空");
     })
     .catch(function(err) {
+      if (err.message === "wrong_password" || err.message === "cancelled") return;
       addSystemMessage("清空失败：" + err.message);
     });
 });
