@@ -9,6 +9,16 @@ const firebaseConfig = {
   appId: "1:617997038847:web:4cd2f0e8b2c7582bf008ca",
 };
 
+// ============================================================
+// ADMIN PASSWORD SETUP
+// 1. Pick a password you alone know.
+// 2. Open the browser console (F12) and run:
+//      crypto.subtle.digest("SHA-256", new TextEncoder().encode("你的密码"))
+//        .then(h => console.log(Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2,"0")).join("")))
+// 3. Replace ADMIN_HASH below with the printed hex string.
+// ============================================================
+const ADMIN_HASH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"; // default: admin
+
 const loginBtn = document.getElementById("login-btn");
 const loginError = document.getElementById("login-error");
 
@@ -39,6 +49,7 @@ const myDotEl = document.getElementById("my-dot");
 const typingEl = document.getElementById("typing-indicator");
 const sidebarToggle = document.getElementById("sidebar-toggle");
 const sidebar = document.getElementById("sidebar");
+const clearBtn = document.getElementById("clear-btn");
 
 // ===================== State =====================
 const myId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -46,8 +57,8 @@ let myName = "";
 let myColor = "";
 let myUserRef = null;
 let myTypingRef = null;
-const MAX_MESSAGES = 300;     // keep at most this many messages
-const TRIM_TO = 200;          // trim down to this count when exceeded
+const MAX_MESSAGES = 300;
+const TRIM_TO = 200;
 const COLORS = [
   "#e06c75", "#d19a66", "#e5c07b", "#98c379",
   "#56b6c2", "#61afef", "#c678dd", "#be5046",
@@ -131,8 +142,34 @@ function joinChat() {
   addSystemMessage("你已加入聊天室");
 }
 
+// ===================== Clear Chat (admin only) =====================
+clearBtn.addEventListener("click", function() {
+  var password = prompt("请输入管理员密码：");
+  if (!password) return;
+
+  // hash entered password and compare
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(password))
+    .then(function(hashBuffer) {
+      var hashArray = Array.from(new Uint8Array(hashBuffer));
+      var hashHex = hashArray.map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
+      if (hashHex !== ADMIN_HASH) {
+        alert("密码错误");
+        return;
+      }
+      if (!confirm("确定要清空所有聊天记录吗？此操作不可撤销。")) return;
+      return db.ref("messages").remove();
+    })
+    .then(function() {
+      if (!arguments[0]) return; // skip if remove() wasn't called
+      messagesEl.innerHTML = "";
+      addSystemMessage("聊天记录已清空");
+    })
+    .catch(function(err) {
+      addSystemMessage("清空失败：" + err.message);
+    });
+});
+
 // ===================== Message Cleanup =====================
-// Runs after each message send — deletes oldest messages if over MAX_MESSAGES
 function cleanupOldMessages() {
   db.ref("messages").once("value", function(snapshot) {
     var count = snapshot.numChildren();
@@ -165,7 +202,6 @@ chatForm.addEventListener("submit", function(e) {
   messageInput.value = "";
   clearTyping();
 
-  // Trim old messages if needed
   cleanupOldMessages();
 });
 
