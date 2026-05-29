@@ -46,6 +46,8 @@ let myName = "";
 let myColor = "";
 let myUserRef = null;
 let myTypingRef = null;
+const MAX_MESSAGES = 300;     // keep at most this many messages
+const TRIM_TO = 200;          // trim down to this count when exceeded
 const COLORS = [
   "#e06c75", "#d19a66", "#e5c07b", "#98c379",
   "#56b6c2", "#61afef", "#c678dd", "#be5046",
@@ -79,7 +81,6 @@ loginForm.addEventListener("submit", function(e) {
 
 // ===================== Join =====================
 function joinChat() {
-  // Pick color from existing users (read once)
   db.ref("users").once("value", function(snapshot) {
     var existingColors = [];
     snapshot.forEach(function(child) {
@@ -88,7 +89,6 @@ function joinChat() {
     myColor = pickColor(existingColors);
     myDotEl.style.background = myColor;
 
-    // Register this user
     myUserRef = db.ref("users/" + myId);
     myUserRef.set({
       name: myName,
@@ -96,15 +96,12 @@ function joinChat() {
       joinedAt: firebase.database.ServerValue.TIMESTAMP,
     });
 
-    // Auto-remove on disconnect
     myUserRef.onDisconnect().remove();
 
-    // Typing ref
     myTypingRef = db.ref("typing/" + myId);
     myTypingRef.onDisconnect().remove();
   });
 
-  // Listen for new messages (latest 100)
   db.ref("messages").limitToLast(100).on("child_added", function(snapshot) {
     var msg = snapshot.val();
     msg.id = snapshot.key;
@@ -112,7 +109,6 @@ function joinChat() {
     scrollToBottom();
   });
 
-  // Listen for user presence changes
   db.ref("users").on("value", function(snapshot) {
     var users = [];
     snapshot.forEach(function(child) {
@@ -122,7 +118,6 @@ function joinChat() {
     onlineCountEl.textContent = users.length + " 人在线";
   });
 
-  // Listen for typing indicators
   db.ref("typing").on("value", function(snapshot) {
     var typing = [];
     snapshot.forEach(function(child) {
@@ -134,6 +129,24 @@ function joinChat() {
   });
 
   addSystemMessage("你已加入聊天室");
+}
+
+// ===================== Message Cleanup =====================
+// Runs after each message send — deletes oldest messages if over MAX_MESSAGES
+function cleanupOldMessages() {
+  db.ref("messages").once("value", function(snapshot) {
+    var count = snapshot.numChildren();
+    if (count <= MAX_MESSAGES) return;
+
+    var excess = count - TRIM_TO;
+    db.ref("messages").limitToFirst(excess).once("value", function(oldSnap) {
+      var updates = {};
+      oldSnap.forEach(function(child) {
+        updates[child.key] = null;
+      });
+      db.ref("messages").update(updates);
+    });
+  });
 }
 
 // ===================== Sending Messages =====================
@@ -151,6 +164,9 @@ chatForm.addEventListener("submit", function(e) {
 
   messageInput.value = "";
   clearTyping();
+
+  // Trim old messages if needed
+  cleanupOldMessages();
 });
 
 // ===================== Typing Indicator =====================
